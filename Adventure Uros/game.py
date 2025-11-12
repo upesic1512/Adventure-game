@@ -1,282 +1,173 @@
 import random
-import pgzero
-
-
-# Setting game window and title
-WIDTH = 800
-HEIGHT = 600
-TITLE = "Adventure Uros"
-
-
-# Actor is a Pygame Zero object representing a sprite.
-
-
-# setting player animation for walking and position
-player = Actor("player_stand")
-player.x = 150
-player.y = 460
-player.images = ["player_walk1", "player_walk2"]
-player.current_frame = 0
-player.time_elapsed = 0
-
-#setting bee position and animation
-
-bee = Actor("bee1")
-bee.x = random.randint(800, 2500)
-bee.y = random.randint(100, 400)
-bee.images = ["bee1", "bee2", "bee3", "bee4", "bee5", "bee6"]
-bee.current_frame = 0
-bee.time_elapsed = 0
-
-# setting coin animation and position
-
-coin = Actor("coin1")
-coin.x = random.randint(800, 2500)
-coin.y = random.randint(100, 400)
-coin.images = ["coin1", "coin2", "coin3", "coin4", "coin5", "coin6"]
-coin.current_frame = 0
-coin.time_elapsed = 0
-
-
-blocks = []
-block_timeout = 0
-
-#game variables
-
-player_animation_speed = 0.1
-coin_animation_speed = 0.1
-bee_animation_speed = 0.1
-velocity = 0
-gravity = 1
-score = 0
-
-#colors 
-
-green = (50, 205, 50)
-red = (255, 0, 0)
-yellow = (255, 223, 0)
-gray = (60, 60, 60)
-white = (255, 255, 255)
-
-
-#game states
-
-gameOver = False
-gameActive = False
-gameStartScreen = True
-
-#music and sound settings
-musicOn = True
-soundOn = True
-
-#butttons
-
-start_button_rect = Rect((300, 200), (200, 60))
-music_button_rect = Rect((300, 280), (200, 60))
-sound_button_rect = Rect((300, 360), (200, 60))
-exit_button_rect = Rect((300, 440), (200, 60))
-play_again_button_rect = Rect((300, 300), (200, 60))
-main_menu_button_rect = Rect((300, 380), (200, 60))
+from pgzero.rect import Rect
+from actors.player import Player
+from actors.bee import Bee
+from actors.coin import Coin
+from pgzero.actor import Actor
+from pgzero.rect import Rect
 
 
 
-if musicOn:
-    music.play("run")
-else:
-    music.stop()
 
-#drawing screens for menu, game and game overs states
+class Game:
+    def __init__(self, music, sounds):
+        self.music = music
+        self.sounds = sounds
 
-def draw():
-    if gameStartScreen:
-        draw_start_menu()
-    elif gameActive:
-        draw_game()
-    elif gameOver:
-        draw_gameover()
+        self.player = Player()
+        self.bee = Bee()
+        self.coin = Coin()
 
+        self.blocks = []
+        self.block_timeout = 0
+        self.score = 0
 
-def draw_start_menu():
-    screen.clear()
-    screen.blit("start_bg", (0, 0))
-    screen.draw.text("MAIN MENU", center=(400, 120), fontsize=64, color="white", owidth=3, ocolor="black")
+        self.gameOver = False
+        self.gameActive = False
+        self.gameStartScreen = True
+        self.musicOn = True
+        self.soundOn = True
 
-   
-    draw_button(start_button_rect, "START GAME", green)
-   
-    music_color = yellow if musicOn else red
-    draw_button(music_button_rect, f"MUSIC: {'ON' if musicOn else 'OFF'}", music_color)
+        self.green = (50, 205, 50)
+        self.red = (255, 0, 0)
+        self.yellow = (255, 223, 0)
 
+        self.start_button_rect = Rect((300, 200), (200, 60))
+        self.music_button_rect = Rect((300, 280), (200, 60))
+        self.sound_button_rect = Rect((300, 360), (200, 60))
+        self.exit_button_rect = Rect((300, 440), (200, 60))
+        self.play_again_button_rect = Rect((300, 300), (200, 60))
+        self.main_menu_button_rect = Rect((300, 380), (200, 60))
 
-    sound_color = yellow if soundOn else red
-    draw_button(sound_button_rect, f"SOUND: {'ON' if soundOn else 'OFF'}", sound_color)
+        if self.musicOn:
+            self.music.play("run")
 
-    draw_button(exit_button_rect, "EXIT", red)
+    # --- Crtanje ---
+    def draw(self, screen):
+        if self.gameStartScreen:
+            self.draw_start_menu(screen)
+        elif self.gameActive:
+            self.draw_game(screen)
+        elif self.gameOver:
+            self.draw_gameover(screen)
 
+    def draw_button(self, screen, rect, text, color):
+        screen.draw.filled_rect(rect, color)
+        screen.draw.text(text, center=rect.center, fontsize=32, color="black")
 
-def draw_button(rect, text, color):
-    screen.draw.filled_rect(rect, color)
-    screen.draw.text(text, center=rect.center, fontsize=32, color="black")
+    def draw_start_menu(self, screen):
+        screen.clear()
+        screen.blit("start_bg", (0, 0))
+        screen.draw.text("MAIN MENU", center=(400, 120), fontsize=64, color="white", owidth=3, ocolor="black")
 
+        self.draw_button(screen, self.start_button_rect, "START GAME", self.green)
+        music_color = self.yellow if self.musicOn else self.red
+        self.draw_button(screen, self.music_button_rect, f"MUSIC: {'ON' if self.musicOn else 'OFF'}", music_color)
+        sound_color = self.yellow if self.soundOn else self.red
+        self.draw_button(screen, self.sound_button_rect, f"SOUND: {'ON' if self.soundOn else 'OFF'}", sound_color)
+        self.draw_button(screen, self.exit_button_rect, "EXIT", self.red)
 
-def draw_game():
-    screen.clear()
-    screen.blit("bg", (0, 0))
-    bee.draw()
-    player.draw()
-    coin.draw()
-    screen.draw.text("Score: " + str(score), (20, 20), owidth=5, color=green)
-    for block in blocks:
-        block.draw()
+    def draw_game(self, screen):
+        screen.clear()
+        screen.blit("bg", (0, 0))
+        self.bee.draw()
+        self.player.draw()
+        self.coin.draw()
+        screen.draw.text(f"Score: {self.score}", (20, 20), owidth=5, color=self.green)
+        for block in self.blocks:
+            block.draw()
 
+    def draw_gameover(self, screen):
+        screen.clear()
+        screen.blit("gameover_bg", (0, 0))
+        text = "YOU WIN!" if self.score >= 5 else "GAME OVER!"
+        color = "green" if self.score >= 5 else "red"
+        screen.draw.text(text, center=(400, 160), fontsize=48, color=color, owidth=3)
+        screen.draw.text(f"SCORE: {self.score}", center=(400, 220), fontsize=36, color="yellow", owidth=3)
+        self.draw_button(screen, self.play_again_button_rect, "PLAY AGAIN", self.green)
+        self.draw_button(screen, self.main_menu_button_rect, "MAIN MENU", self.yellow)
 
-def draw_gameover():
-    screen.clear()
-    screen.blit("gameover_bg", (0, 0))
+    # --- Mehanika ---
+    def update(self, dt, keyboard):
+        if not self.gameActive:
+            return
+
+        if self.score >= 5:
+            self.gameActive = False
+            self.gameOver = True
+
+        self.bee.move()
+        self.coin.move()
+        self.player.update_position()
+
+        if keyboard.space:
+            self.player.heihgJump(self.soundOn, self.sounds)
+        if keyboard.up:
+            self.player.lowJump(self.soundOn, self.sounds)
     
-    if score >= 5:
-        screen.draw.text("YOU WIN!", center=(400, 160), owidth=3, fontsize=48, color="green")
-    else:
-        screen.draw.text("GAME OVER!", center=(400, 160), owidth=3, fontsize=48, color="red")
-    
-    screen.draw.text("SCORE: " + str(score), center=(400, 220), owidth=3, fontsize=36, color="yellow")
-    
-    
-    draw_button(play_again_button_rect, "PLAY AGAIN", green)
-    draw_button(main_menu_button_rect, "MAIN MENU", yellow)
 
-    #game mehanics
+        if self.player.colliderect(self.coin):
+            if self.soundOn:
+                self.sounds.coin.play()
+            self.score += 1
+            self.coin.x = random.randint(800, 2500)
+            self.coin.y = random.randint(100, 400)
 
-def update(dt):
-    global velocity, score, block_timeout, gameOver, gameActive, gameStartScreen
+        if self.player.colliderect(self.bee):
+            self.player.image = "player_hurt"
+            if self.soundOn:
+                self.sounds.sting.play()
+            self.score -= 1
+            self.bee.x = random.randint(800, 2500)
+            self.bee.y = random.randint(100, 400)
 
-    if gameActive:
-        if score >= 5:
-            gameActive = False
-            gameOver = True
-
-        bee.left -= 6
-        coin.left -= 4
-
-        if bee.x < -50:
-            bee.x = random.randint(800, 2500)
-            bee.y = random.randint(100, 400)
-        if coin.x < -50:
-            coin.x = random.randint(800, 2500)
-            coin.y = random.randint(100, 400)
-
-        if keyboard.space and player.y == 460:
-            if soundOn:
-                sounds.jump.play()
-            player.image = "player_jump"
-            velocity = -26
-        if keyboard.up and player.y == 460:
-            if soundOn:
-                sounds.jump.play()
-            player.image = "player_jump"
-            velocity = -20
-
-        player.y += velocity
-        velocity += gravity
-
-        if player.y > 460:
-            velocity = 0
-            player.y = 460
-
-        if player.colliderect(coin):
-            if soundOn:
-                sounds.coin.play()
-            score += 1
-            coin.x = random.randint(800, 2500)
-            coin.y = random.randint(100, 400)
-
-        if player.colliderect(bee):
-            player.image = "player_hurt"
-            if soundOn:
-                sounds.sting.play()
-            score -= 1
-            bee.x = random.randint(800, 2500)
-            bee.y = random.randint(100, 400)
-
-        block_timeout += 1
-        if block_timeout > random.randint(60, 4000):
+        self.block_timeout += 1
+        if self.block_timeout > random.randint(60, 4000):
             blockNumber = random.randint(0, 2)
-            if blockNumber == 0:
-                block = Actor("block1", (800, 485))
-            elif blockNumber == 1:
-                block = Actor("block2", (800, 455))
-            else:
-                block = Actor("block3", (800, 425))
-            blocks.append(block)
-            block_timeout = 0
+            block = Actor(["block1", "block2", "block3"][blockNumber], (800, 485 - blockNumber * 30))
+            self.blocks.append(block)
+            self.block_timeout = 0
 
-        for block in blocks:
+        for block in list(self.blocks):
             block.x -= 8
             if block.right < 0:
-                blocks.remove(block)
+                self.blocks.remove(block)
 
-        if player.collidelist(blocks) != -1:
-            if soundOn:
-                sounds.gameover.play()
-            gameOver = True
-            gameActive = False
-            blocks.clear()
+        if self.player.collidelist(self.blocks) != -1:
+            if self.soundOn:
+                self.sounds.gameover.play()
+            self.gameOver = True
+            self.gameActive = False
+            self.blocks.clear()
 
-        
-        animate(player, dt, player_animation_speed)
-        animate(coin, dt, coin_animation_speed)
-        animate(bee, dt, bee_animation_speed)
+        self.player.animate(dt)
+        self.coin.animate(dt)
+        self.bee.animate(dt)
 
-        if keyboard.down:
-            if soundOn:
-                sounds.slide.play()
-            player.image = "player_slide"
-            player.y += 10
-            if player.y > 460:
-                player.y = 460
+    # --- Klik mišem ---
+    def on_mouse_down(self, pos):
+        if self.gameStartScreen:
+            if self.start_button_rect.collidepoint(pos):
+                self.score = 0
+                self.gameStartScreen = False
+                self.gameActive = True
+            elif self.music_button_rect.collidepoint(pos):
+                self.musicOn = not self.musicOn
+                if self.musicOn:
+                    self.music.play("run")
+                else:
+                    self.music.stop()
+            elif self.sound_button_rect.collidepoint(pos):
+                self.soundOn = not self.soundOn
+            elif self.exit_button_rect.collidepoint(pos):
+                exit()
 
-   
-
-
-def animate(obje, dt, speed):
-    obje.time_elapsed += dt
-    if obje.time_elapsed > speed:
-        obje.time_elapsed = 0
-        obje.current_frame = (obje.current_frame + 1) % len(obje.images)
-        obje.image = obje.images[obje.current_frame]
-
-#buttons click
-def on_mouse_down(pos):
-    global gameActive, gameStartScreen, gameOver, score, musicOn, soundOn
-
-    if gameStartScreen:
-        
-        if start_button_rect.collidepoint(pos):
-            score = 0
-            gameStartScreen = False
-            gameActive = True
-
-        elif music_button_rect.collidepoint(pos):
-            musicOn = not musicOn
-            if musicOn:
-                music.play("run")
-            else:
-                music.stop()
-
-        elif sound_button_rect.collidepoint(pos):
-            soundOn = not soundOn
-
-        elif exit_button_rect.collidepoint(pos):
-            exit()
-
-    elif gameOver:
-        
-        if play_again_button_rect.collidepoint(pos):
-            score = 0
-            gameOver = False
-            gameActive = True
-
-        elif main_menu_button_rect.collidepoint(pos):
-            score = 0
-            gameOver = False
-            gameStartScreen = True
+        elif self.gameOver:
+            if self.play_again_button_rect.collidepoint(pos):
+                self.score = 0
+                self.gameOver = False
+                self.gameActive = True
+            elif self.main_menu_button_rect.collidepoint(pos):
+                self.score = 0
+                self.gameOver = False
+                self.gameStartScreen = True
